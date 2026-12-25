@@ -22,14 +22,13 @@ local config = {
 	autoUpgrade = false,
 	minimized = false,
 
-	-- Фильтр типов сундуков (используется только "chest")
+	-- Фильтр типов сундуков
 	chestTypes = {
-		chest = true,
-		common = true,
-		rare = true,
-		epic = true,
-		legendary = true,
-		mythic = true,
+		chest = true,   -- обычный сундук
+		gold = true,    -- ловит и "gold", и "golden"
+		diamond = true,
+		void = true,
+		phoenix = true,
 	},
 
 	-- Фильтр руд
@@ -170,11 +169,22 @@ local function matchesChestFilter(nameLower)
 	if not nameLower:find("chest", 1, true) then
 		return false
 	end
-	for rarity, enabled in pairs(config.chestTypes) do
-		if rarity ~= "chest" and enabled and nameLower:find(rarity, 1, true) then
-			return true
-		end
+
+	-- Сначала проверяем специальные виды сундуков
+	if nameLower:find("golden", 1, true) or nameLower:find("gold", 1, true) then
+		return config.chestTypes.gold
 	end
+	if nameLower:find("diamond", 1, true) then
+		return config.chestTypes.diamond
+	end
+	if nameLower:find("void", 1, true) then
+		return config.chestTypes.void
+	end
+	if nameLower:find("phoenix", 1, true) then
+		return config.chestTypes.phoenix
+	end
+
+	-- Если это не специальный сундук, считаем его обычным ("chest")
 	return config.chestTypes.chest
 end
 
@@ -435,6 +445,374 @@ local btnMin = makeTopButton("—", -62)
 
 local body = Instance.new("Frame")
 body.Size = UDim2.new(1, 0, 1, -headerHeight)
-body.Position = UDim2
+body.Position = UDim2.new(0, 0, 0, headerHeight)
+body.BackgroundTransparency = 1
+body.Parent = window
 
+local sidebar = Instance.new("Frame")
+sidebar.Size = UDim2.new(0, 118, 1, 0)
+sidebar.BackgroundColor3 = theme.panel
+sidebar.Parent = body
 
+local sideLayout = Instance.new("UIListLayout")
+sideLayout.Padding = UDim.new(0, 5)
+sideLayout.Parent = sidebar
+
+local sidePad = Instance.new("UIPadding")
+sidePad.PaddingTop = UDim.new(0, 8)
+sidePad.PaddingLeft = UDim.new(0, 6)
+sidePad.PaddingRight = UDim.new(0, 6)
+sidePad.Parent = sidebar
+
+local contentArea = Instance.new("Frame")
+contentArea.Size = UDim2.new(1, -118, 1, 0)
+contentArea.Position = UDim2.new(0, 118, 0, 0)
+contentArea.BackgroundTransparency = 1
+contentArea.Parent = body
+
+local pages, tabButtons = {}, {}
+
+local function openTab(name)
+	for n, page in pairs(pages) do
+		page.Visible = (n == name)
+	end
+	for n, btn in pairs(tabButtons) do
+		local active = (n == name)
+		btn.BackgroundColor3 = active and theme.accentSoft or theme.card
+		btn.TextColor3 = active and theme.accent or theme.muted
+	end
+end
+
+local function createTab(name)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 0, 30)
+	btn.BackgroundColor3 = theme.card
+	btn.Text = name
+	btn.TextColor3 = theme.muted
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 12
+	btn.Parent = sidebar
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = btn
+
+	btn.MouseButton1Click:Connect(function()
+		openTab(name)
+	end)
+	tabButtons[name] = btn
+
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Size = UDim2.new(1, 0, 1, 0)
+	scroll.BackgroundTransparency = 1
+	scroll.ScrollBarThickness = 3
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	scroll.Visible = false
+	scroll.Parent = contentArea
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 8)
+	pad.PaddingBottom = UDim.new(0, 8)
+	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingRight = UDim.new(0, 8)
+	pad.Parent = scroll
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 5)
+	layout.Parent = scroll
+
+	pages[name] = scroll
+	return scroll
+end
+
+local function addToggle(parent, labelText, initial, callback)
+	local state = initial == true
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, 0, 0, 32)
+	frame.BackgroundColor3 = theme.card
+	frame.Parent = parent
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = frame
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -54, 1, 0)
+	label.Position = UDim2.new(0, 8, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Text = labelText
+	label.TextColor3 = theme.text
+	label.Font = Enum.Font.Gotham
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = frame
+
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.fromOffset(40, 22)
+	btn.Position = UDim2.new(1, -46, 0.5, -11)
+	btn.BackgroundColor3 = state and theme.accent or theme.panel
+	btn.Text = state and "ON" or "OFF"
+	btn.TextColor3 = state and theme.text or theme.muted
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 11
+	btn.Parent = frame
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 5)
+	btnCorner.Parent = btn
+
+	btn.MouseButton1Click:Connect(function()
+		state = not state
+		btn.Text = state and "ON" or "OFF"
+		btn.BackgroundColor3 = state and theme.accent or theme.panel
+		btn.TextColor3 = state and theme.text or theme.muted
+		callback(state)
+	end)
+end
+
+local function addNumber(parent, labelText, minVal, maxVal, step, initial, callback)
+	local value = initial
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, 0, 0, 32)
+	frame.BackgroundColor3 = theme.card
+	frame.Parent = parent
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = frame
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -84, 1, 0)
+	label.Position = UDim2.new(0, 8, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Text = labelText .. ": " .. tostring(value)
+	label.TextColor3 = theme.text
+	label.Font = Enum.Font.Gotham
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = frame
+
+	local function change(delta)
+		value = math.clamp(value + delta, minVal, maxVal)
+		label.Text = labelText .. ": " .. tostring(value)
+		callback(value)
+	end
+
+	local btnMinus = Instance.new("TextButton")
+	btnMinus.Size = UDim2.fromOffset(26, 22)
+	btnMinus.Position = UDim2.new(1, -62, 0.5, -11)
+	btnMinus.BackgroundColor3 = theme.panel
+	btnMinus.Text = "-"
+	btnMinus.TextColor3 = theme.text
+	btnMinus.Font = Enum.Font.GothamBold
+	btnMinus.TextSize = 14
+	btnMinus.Parent = frame
+
+	local mCorner = Instance.new("UICorner")
+	mCorner.CornerRadius = UDim.new(0, 5)
+	mCorner.Parent = btnMinus
+
+	btnMinus.MouseButton1Click:Connect(function()
+		change(-step)
+	end)
+
+	local btnPlus = Instance.new("TextButton")
+	btnPlus.Size = UDim2.fromOffset(26, 22)
+	btnPlus.Position = UDim2.new(1, -32, 0.5, -11)
+	btnPlus.BackgroundColor3 = theme.accentSoft
+	btnPlus.Text = "+"
+	btnPlus.TextColor3 = theme.accent
+	btnPlus.Font = Enum.Font.GothamBold
+	btnPlus.TextSize = 14
+	btnPlus.Parent = frame
+
+	local pCorner = Instance.new("UICorner")
+	pCorner.CornerRadius = UDim.new(0, 5)
+	pCorner.Parent = btnPlus
+
+	btnPlus.MouseButton1Click:Connect(function()
+		change(step)
+	end)
+end
+
+local function addAction(parent, labelText, callback)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 0, 30)
+	btn.BackgroundColor3 = theme.accentSoft
+	btn.Text = labelText
+	btn.TextColor3 = theme.accent
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 12
+	btn.Parent = parent
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = btn
+
+	btn.MouseButton1Click:Connect(callback)
+end
+
+-- Создание вкладок
+local tabDrive = createTab("Drive / Drill")
+local tabChests = createTab("Chests")
+local tabMine = createTab("Mine")
+local tabLoot = createTab("Loot")
+local tabUpgrades = createTab("Upgrades")
+openTab("Drive / Drill")
+
+-- Вкладка Drive / Drill
+addToggle(tabDrive, "Auto Drive / Auto Drill", config.autoDrive, function(v)
+	config.autoDrive = v
+end)
+addNumber(tabDrive, "Drive Speed", 10, 150, 5, config.driveSpeed, function(v)
+	config.driveSpeed = v
+end)
+
+-- Вкладка Chests
+addToggle(tabChests, "Auto TP Chest", config.autoChests, function(v)
+	config.autoChests = v
+end)
+addAction(tabChests, "TP Nearest Chest", function()
+	scanWorld(true)
+	local root = getRoot()
+	local chest = getNearestPart(cache.chests, math.huge, matchesChestFilter)
+	if root and chest then
+		pcall(function()
+			root.CFrame = chest.CFrame * CFrame.new(0, 3.5, 0)
+		end)
+	end
+end)
+for chestType, enabled in pairs(config.chestTypes) do
+	addToggle(tabChests, "Chest: " .. chestType, enabled, function(v)
+		config.chestTypes[chestType] = v
+	end)
+end
+
+-- Вкладка Mine
+addToggle(tabMine, "Auto Mine + Collect Ore", config.autoMine, function(v)
+	config.autoMine = v
+end)
+addNumber(tabMine, "Mine Radius", 120, 5000, 50, config.mineRadius, function(v)
+	config.mineRadius = v
+end)
+for oreName, enabled in pairs(config.oreTypes) do
+	addToggle(tabMine, "Ore: " .. oreName, enabled, function(v)
+		config.oreTypes[oreName] = v
+	end)
+end
+
+-- Вкладка Loot
+addToggle(tabLoot, "Auto Loot All Selected", config.autoLoot, function(v)
+	config.autoLoot = v
+end)
+addNumber(tabLoot, "Loot Radius", 20, 5000, 50, config.lootRadius, function(v)
+	config.lootRadius = v
+end)
+addToggle(tabLoot, "Category: scrap", config.lootCategories.scrap, function(v)
+	config.lootCategories.scrap = v
+end)
+addToggle(tabLoot, "Category: chest", config.lootCategories.chest, function(v)
+	config.lootCategories.chest = v
+end)
+addToggle(tabLoot, "Category: ore", config.lootCategories.ore, function(v)
+	config.lootCategories.ore = v
+end)
+addToggle(tabLoot, "Category: equipment", config.lootCategories.equipment, function(v)
+	config.lootCategories.equipment = v
+end)
+
+-- Вкладка Upgrades
+addToggle(tabUpgrades, "Auto Upgrades (Guide Order)", config.autoUpgrade, function(v)
+	config.autoUpgrade = v
+end)
+for statName, weight in pairs(config.upgradePriority) do
+	addNumber(tabUpgrades, statName, 0, 10, 1, weight, function(v)
+		config.upgradePriority[statName] = v
+	end)
+end
+
+-- Сворачивание и закрытие
+btnMin.MouseButton1Click:Connect(function()
+	config.minimized = not config.minimized
+	body.Visible = not config.minimized
+	btnMin.Text = config.minimized and "+" or "—"
+	window.Size = config.minimized and UDim2.fromOffset(fullSize.X.Offset, headerHeight) or fullSize
+end)
+
+btnClose.MouseButton1Click:Connect(function()
+	screenGui:Destroy()
+end)
+
+-- Перетаскивание окна (мышь + тач)
+local dragging = false
+local dragStart, startPos
+
+topBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = window.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		window.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+-- Основной цикл
+task.spawn(function()
+	scanWorld(true)
+	while screenGui.Parent do
+		scanWorld(false)
+
+		if config.autoMine then
+			runAutoMine()
+		end
+
+		if config.autoChests then
+			local root = getRoot()
+			local chest, dist = getNearestPart(cache.chests, math.huge, matchesChestFilter)
+			if root and chest and dist and dist > 6 then
+				pcall(function()
+					root.CFrame = chest.CFrame * CFrame.new(0, 3.5, 0)
+				end)
+			end
+		end
+
+		if config.autoLoot then
+			local root = getRoot()
+			if root then
+				pullLoot(root.Position, config.lootRadius, matchesLootFilter)
+			end
+		end
+
+		if config.autoUpgrade then
+			runAutoUpgrades()
+		end
+
+		task.wait(0.45)
+	end
+end)
+
+-- Цикл авто-движения / бура
+RunService.Stepped:Connect(function()
+	if not screenGui.Parent or not config.autoDrive then
+		return
+	end
+	local drill = getNearestPart(cache.drills, 80)
+	if drill and not drill.Anchored then
+		pcall(function()
+			drill.AssemblyLinearVelocity = Vector3.new(0, -config.driveSpeed, 0)
+		end)
+	end
+end)
