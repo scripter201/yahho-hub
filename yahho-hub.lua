@@ -1,57 +1,440 @@
-Local P,RS,UIS,R=game:GetService("Players"),game:GetService("RunService"),game:GetService("UserInputService"),game:GetService("ReplicatedStorage")
-local lp,pg=P.LocalPlayer,P.LocalPlayer:WaitForChild("PlayerGui")
-if pg:FindFirstChild("yahho.hub") then pg["yahho.hub"]:Destroy() end
-local bW,bJ,t0=16,50,0
-local c={d=0,m=0,u=0,sf=0,tp=0,f=0,ds=35,rd=120,wm=1,jm=1,fm=36,mn=0,fl=0,pr={DrillPower=10,DrillSpeed=9,Capacity=8,FuelCooling=6,LuckGems=5,Magnet=4},sl={equipment=0,bosses=0,mobs=1,scrap=1}}
-local kw={u={DrillPower={"power","damage","attack"},DrillSpeed={"speed","drill","dig"},Capacity={"capacity","backpack","bag"},FuelCooling={"fuel","cool","armor"},LuckGems={"luck","gem","multi"},Magnet={"magnet","radius","collect"}},s={equipment={"equip","gear","tool","weapon","armor"},bosses={"boss","relic","core","mythic"},mobs={"mob","enemy","monster","fang"},scrap={"scrap","junk","trash","shard"}}}
-local k={bg=Color3.fromRGB(16,17,21),pn=Color3.fromRGB(23,25,31),cd=Color3.fromRGB(30,33,41),ac=Color3.fromRGB(245,130,32),as=Color3.fromRGB(70,42,18),tx=Color3.fromRGB(242,244,248),mt=Color3.fromRGB(154,161,178)}
-local ch=function()return lp.Character end
-local hm=function()local x=ch()return x and x:FindFirstChildOfClass("Humanoid")end
-local rp=function()local x=ch()return x and x:FindFirstChild("HumanoidRootPart")end
-local pt=function(o)return o and(o:IsA("BasePart")and o or(o:IsA("Model")and(o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart",1))))end
-local ca={o={},dr={},ch={},dl={},ub={},ts=0,im=false,tm=0}
-local rD,rU,rS
-for _,o in ipairs(R:GetDescendants())do if o:IsA("RemoteEvent")or o:IsA("RemoteFunction")then local n=o.Name:lower() if not rD and(n:find("drill",1,1)or n:find("mine",1,1)or n:find("dig",1,1))then rD=o elseif not rU and(n:find("upgrade",1,1)or n:find("buy",1,1)or n:find("stat",1,1))then rU=o elseif not rS and(n:find("sell",1,1)or n:find("merchant",1,1)or n:find("market",1,1))then rS=o end end end
-local function scan(f) local n=os.clock() if not f and n-ca.ts<2.5 then return end ca.ts=n; local x=ch(); local o,dr,chs,dl={},{},{},{} for _,v in ipairs(workspace:GetDescendants())do if not(x and v:IsDescendantOf(x))then local nm=v.Name:lower(); local id=nm:find("drop",1,1)or nm:find("shard",1,1)or nm:find("loot",1,1) if id and(nm:find("ore",1,1)or nm:find("gem",1,1)or nm:find("shard",1,1)or nm:find("drop",1,1)or nm:find("loot",1,1))then local p=pt(v)if p then o[#o+1]=p end elseif not id and(nm:find("ore",1,1)or nm:find("crystal",1,1)or nm:find("gem",1,1))then local p=pt(v)if p then o[#o+1]=p end elseif nm:find("chest",1,1)then local p=pt(v)if p then chs[#chs+1]=p end elseif nm:find("drill",1,1)or nm:find("rig",1,1)or nm:find("vehicle",1,1)then local p=pt(v)if p and not p.Anchored then dl[#dl+1]=p end end end end ca.o,ca.dr,ca.ch,ca.dl=o,dr,chs,dl; local ub={} for _,g in ipairs(pg:GetDescendants())do if g.Name~="yahho.hub"and(g:IsA("TextButton")or g:IsA("ImageButton"))then local s=g.Name:lower() for _,l in ipairs(g:GetDescendants())do if l:IsA("TextLabel")then s=s.." "..l.Text:lower()end end ub[#ub+1]={b=g,t=s} end end ca.ub=ub end
-local function match() local n=os.clock() if n-ca.tm<0.5 then return ca.im end ca.tm=n; local x,r,h=ch(),rp(),hm() if not(x and r and h and h.Health>0)or lp:GetAttribute("InLobby")==true or lp:GetAttribute("MatchActive")==false then ca.im=false;return false end local lb=workspace:FindFirstChild("LobbySpawn")or workspace:FindFirstChild("Lobby") if lb then local p=pt(lb)if p and(r.Position-p.Position).Magnitude<45 then ca.im=false;return false end end ca.im=true;return true end
-local function fr(r,...)if r then pcall(function(...)if r:IsA("RemoteEvent")then r:FireServer(...)else r:InvokeServer(...)end end,...)end end
-local function near(l,m) local r=rp();if not r then return end local b,bd=nil,m or math.huge for _,p in ipairs(l)do if p and p.Parent and p.Transparency<0.95 then local d=(p.Position-r.Position).Magnitude if d<bd then bd,b=d,p end end end return b,bd end
-local function loot(pos,rd) local r=rp();if not r then return end local q=rd*rd for _,p in ipairs(ca.dr)do if p and p.Parent then local a,b=(p.Position-pos).Magnitude,(p.Position-r.Position).Magnitude if a*a<=q or b*b<=q then pcall(function()p.CanCollide=false;p.CFrame=r.CFrame end)end end end end
-local function mine() local x,r=ch(),rp();if not(x and r)then return end local b=near(ca.o,c.rd);if not b then loot(r.Position,35);return end if(r.Position-b.Position).Magnitude>6 then r.CFrame=CFrame.new(b.Position+Vector3.new(0,2.5,2.5),b.Position)end local t=x:FindFirstChildOfClass("Tool");if t then pcall(function()t:Activate()end)end fr(rD,b.Parent,b,b.Position);task.wait(0.12);loot(b.Position,40) end
-local function up() local a={} for k,v in pairs(c.pr)do if v>0 then a[#a+1]={k=k,v=v}end end table.sort(a,function(x,y)return x.v>y.v end) for _,i in ipairs(a)do for _,w in ipairs(kw.u[i.k]or{})do for _,u in ipairs(ca.ub)do local g=u.b if g and g.Parent and g.Visible and g.Active and u.t:find(w,1,1)then for _,cn in ipairs(getconnections and getconnections(g.MouseButton1Click)or{})do pcall(function()cn:Fire()end)end end end fr(rU,w)end end end
-local function full() for _,ct in ipairs({lp,lp:FindFirstChild("leaderstats")})do if ct then for _,v in ipairs(ct:GetDescendants())do if v:IsA("IntValue")or v:IsA("NumberValue")then local mx=v:GetAttribute("Max")or v:GetAttribute("Capacity")if type(mx)=="number"and mx>0 and v.Value>=mx then return 1 end end end end end return nil end
-local function sell() if not rS then return end for cat,v in pairs(c.sl)do if v==1 then fr(rS,cat) for _,ct in ipairs({lp:FindFirstChild("Backpack"),ch()})do if ct then for _,i in ipairs(ct:GetChildren())do local nm=i.Name:lower() for _,w in ipairs(kw.s[cat]or{})do if nm:find(w,1,1)then fr(rS,i);break end end end end end end end end
-local gui=Instance.new("ScreenGui",pg);gui.Name="yahho.hub";gui.ResetOnSpawn=false
-local nt=Instance.new("TextLabel",gui);nt.Size,nt.Position,nt.BackgroundColor3,nt.TextColor3,nt.Font,nt.TextSize,nt.Visible=UDim2.fromOffset(310,30),UDim2.fromOffset(12,12),k.pn,k.ac,Enum.Font.GothamBold,12,false;nt.Text="Script only starts inside a match";Instance.new("UICorner",nt).CornerRadius=UDim.new(0,6)
-local NS,NP,H=UDim2.fromOffset(520,340),UDim2.fromScale(0.5,0.5),38
-local w=Instance.new("Frame",gui);w.Size,w.Position,w.AnchorPoint,w.BackgroundColor3,w.ClipsDescendants,w.Visible=NS,NP,Vector2.new(0.5,0.5),k.bg,true,false;Instance.new("UICorner",w).CornerRadius=UDim.new(0,9)
-local top=Instance.new("Frame",w);top.Size,top.BackgroundColor3=UDim2.new(1,0,0,H),k.pn;Instance.new("UICorner",top).CornerRadius=UDim.new(0,9)
-local tl=Instance.new("TextLabel",top);tl.Size,tl.Position,tl.BackgroundTransparency,tl.Text,tl.TextColor3,tl.Font,tl.TextSize,tl.TextXAlignment=UDim2.new(1,-105,1,0),UDim2.new(0,12,0,0),1,"YAHHO.HUB",k.tx,Enum.Font.GothamBold,13,Enum.TextXAlignment.Left
-local function tb(t,o)local b=Instance.new("TextButton",top);b.Size,b.Position,b.BackgroundColor3,b.Text,b.TextColor3,b.Font=UDim2.fromOffset(24,24),UDim2.new(1,o,0.5,-12),k.cd,t,k.tx,Enum.Font.GothamBold;Instance.new("UICorner",b).CornerRadius=UDim.new(0,5);return b end
-local bX,bF,bM=tb("×",-30),tb("⤢",-58),tb("—",-86)
-local bd=Instance.new("Frame",w);bd.Size,bd.Position,bd.BackgroundTransparency=UDim2.new(1,0,1,-H),UDim2.new(0,0,0,H),1
-local sd=Instance.new("Frame",bd);sd.Size,sd.BackgroundColor3=UDim2.new(0,112,1,0),k.pn;Instance.new("UIListLayout",sd).Padding=UDim.new(0,5);Instance.new("UIPadding",sd).PaddingTop=UDim.new(0,8)
-local ar=Instance.new("Frame",bd);ar.Size,ar.Position,ar.BackgroundTransparency=UDim2.new(1,-112,1,0),UDim2.new(0,112,0,0),1
-local pgs,tbs={},{}
-local function op(n)for x,p in pairs(pgs)do p.Visible=(x==n)end for x,b in pairs(tbs)do local a=(x==n);b.BackgroundColor3,b.TextColor3=a and k.as or k.cd,a and k.ac or k.mt end end
-local function mp(n)local b=Instance.new("TextButton",sd);b.Size,b.Text,b.Font,b.TextSize=UDim2.new(1,-12,0,30),n,Enum.Font.GothamSemibold,12;Instance.new("UICorner",b).CornerRadius=UDim.new(0,6);b.MouseButton1Click:Connect(function()op(n)end);tbs[n]=b;local s=Instance.new("ScrollingFrame",ar);s.Size,s.BackgroundTransparency,s.ScrollBarThickness,s.AutomaticCanvasSize,s.CanvasSize,s.Visible=UDim2.new(1,0,1,0),1,3,Enum.AutomaticSize.Y,UDim2.new(),false;local p=Instance.new("UIPadding",s);p.PaddingTop,p.PaddingLeft,p.PaddingRight,p.PaddingBottom=UDim.new(0,8),UDim.new(0,8),UDim2.new(0,8),UDim.new(0,8);Instance.new("UIListLayout",s).Padding=UDim.new(0,5);pgs[n]=s;return s end
-local function tg(p,t,v,cb)local f=Instance.new("Frame",p);f.Size,f.BackgroundColor3=UDim2.new(1,0,0,32),k.cd;Instance.new("UICorner",f).CornerRadius=UDim.new(0,6);local l=Instance.new("TextLabel",f);l.Size,l.Position,l.BackgroundTransparency,l.Text,l.TextColor3,l.Font,l.TextSize,l.TextXAlignment=UDim2.new(1,-54,1,0),UDim2.new(0,8,0,0),1,t,k.tx,Enum.Font.Gotham,12,Enum.TextXAlignment.Left;local b=Instance.new("TextButton",f);b.Size,b.Position,b.Text,b.Font,b.TextSize=UDim2.fromOffset(38,22),UDim2.new(1,-44,0.5,-11),v==1 and"ON"or"OFF",Enum.Font.GothamBold,11;b.BackgroundColor3,b.TextColor3=v==1 and k.ac or k.pn,v==1 and k.tx or k.mt;Instance.new("UICorner",b).CornerRadius=UDim.new(0,5);b.MouseButton1Click:Connect(function()v=v==1 and 0 or 1;b.Text=v==1 and"ON"or"OFF";b.BackgroundColor3,b.TextColor3=v==1 and k.ac or k.pn,v==1 and k.tx or k.mt;cb(v)end)end
-local function nm(p,t,mn,mx,st,v,sf,cb)local f=Instance.new("Frame",p);f.Size,f.BackgroundColor3=UDim2.new(1,0,0,32),k.cd;Instance.new("UICorner",f).CornerRadius=UDim.new(0,6);local l=Instance.new("TextLabel",f);l.Size,l.Position,l.BackgroundTransparency,l.TextColor3,l.Font,l.TextSize,l.TextXAlignment=UDim2.new(1,-84,1,0),UDim2.new(0,8,0,0),1,t..": "..v..(sf or""),k.tx,Enum.Font.Gotham,12,Enum.TextXAlignment.Left;local function chg(d)v=math.clamp(v+d,mn,mx);l.Text=t..": "..v..(sf or"");cb(v)end;local m=Instance.new("TextButton",f);m.Size,m.Position,m.BackgroundColor3,m.Text,m.TextColor3=UDim2.fromOffset(26,22),UDim2.new(1,-62,0.5,-11),k.pn,"-",k.tx;Instance.new("UICorner",m).CornerRadius=UDim.new(0,5);m.MouseButton1Click:Connect(function()chg(-st)end);local x=Instance.new("TextButton",f);x.Size,x.Position,x.BackgroundColor3,x.Text,x.TextColor3=UDim2.fromOffset(26,22),UDim2.new(1,-32,0.5,-11),k.as,"+",k.ac;Instance.new("UICorner",x).CornerRadius=UDim.new(0,5);x.MouseButton1Click:Connect(function()chg(st)end)end
-local function ac(p,t,cb)local b=Instance.new("TextButton",p);b.Size,b.BackgroundColor3,b.Text,b.TextColor3,b.Font,b.TextSize=UDim2.new(1,0,0,30),k.as,t,k.ac,Enum.Font.GothamBold,12;Instance.new("UICorner",b).CornerRadius=UDim.new(0,6);b.MouseButton1Click:Connect(cb)end
-local p1,p2,p3,p4,p5=mp("Farm"),mp("Move"),mp("Upgrades"),mp("Sell"),mp("Chests");op("Farm")
-tg(p1,"Auto Drill",0,function(v)c.d=v end);tg(p1,"Auto Mine + Loot",0,function(v)c.m=v end);nm(p1,"Drill Spd",10,120,5,c.ds,"",function(v)c.ds=v end);nm(p1,"Mine Rad",30,300,15,c.rd,"",function(v)c.rd=v end)
-nm(p2,"WalkSpeed",1,100,5,c.wm,"x",function(v)c.wm=v end);nm(p2,"JumpPower",1,100,5,c.jm,"x",function(v)c.jm=v end);tg(p2,"Fly",0,function(v)c.f=v end);nm(p2,"Fly Speed",36,500,14,c.fm,"x WS",function(v)c.fm=v end)
-tg(p3,"Auto Upgrades",0,function(v)c.u=v end);for x,v in pairs(c.pr)do nm(p3,x,0,10,1,v,"",function(nv)c.pr[x]=nv end)end
-tg(p4,"Sell When Full",0,function(v)c.sf=v end);for _,x in ipairs({"equipment","bosses","mobs","scrap"})do tg(p4,"Sell "..x,c.sl[x],function(v)c.sl[x]=v end)end;ac(p4,"Sell Now",sell)
-tg(p5,"Auto TP Chest",0,function(v)c.tp=v end);ac(p5,"TP Nearest Chest",function()scan();local r,b=rp(),near(ca.ch)if r and b then r.CFrame=b.CFrame*CFrame.new(0,3.5,0)end end)
-local function uw()if c.fl==1 then c.mn,bd.Visible,bF.Text,bM.Text=0,1,"❐","—";w.AnchorPoint,w.Position,w.Size=Vector2.new(0,0),UDim2.fromOffset(0,0),UDim2.new(1,0,1,0)elseif c.mn==1 then bd.Visible,bF.Text,bM.Text=0,"⤢","+";w.AnchorPoint,w.Position,w.Size=Vector2.new(0.5,0.5),NP,UDim2.fromOffset(NS.X.Offset,H)else bd.Visible,bF.Text,bM.Text=1,"⤢","—";w.AnchorPoint,w.Position,w.Size=Vector2.new(0.5,0.5),NP,NS end end
-bM.MouseButton1Click:Connect(function()c.mn=c.mn==1 and 0 or 1;if c.mn==1 then c.fl=0 end;uw()end);bF.MouseButton1Click:Connect(function()c.fl=c.fl==1 and 0 or 1;uw()end);bX.MouseButton1Click:Connect(function()gui:Destroy()end)
-local dr,ds,sp
-top.InputBegan:Connect(function(i)if c.fl==0 and(i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch)then dr,ds,sp=1,i.Position,w.Position end end)
-UIS.InputChanged:Connect(function(i)if dr==1 and(i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch)then local d=i.Position-ds;w.Position=UDim2.new(sp.X.Scale,sp.X.Offset+d.X,sp.Y.Scale,sp.Y.Offset+d.Y) end end)
-UIS.InputEnded:Connect(function(i)if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then dr=nil end end)
-UIS.InputBegan:Connect(function(i,gp)if not gp and i.KeyCode==Enum.KeyCode.RightShift and match()then w.Visible=not w.Visible end end)
-lp.CharacterAdded:Connect(function(x)task.wait(0.2);local h=x:FindFirstChildOfClass("Humanoid");if h then if h.WalkSpeed>0 then bW=h.WalkSpeed end if h.JumpPower>0 then bJ=h.JumpPower end end;scan(1)end)
-task.spawn(function()while gui.Parent do local a=match();nt.Visible=not a;if a then if t0==0 then t0=1;w.Visible=true;scan(1)else scan()end local h=hm();if h then if h.WalkSpeed>0 and h.WalkSpeed<=32 and c.wm==1 then bW=h.WalkSpeed end if h.JumpPower>0 and h.JumpPower<=100 and c.jm==1 then bJ=h.JumpPower end end if c.sf==1 and full()then sell()end if c.m==1 then mine()end if c.u==1 then up()end if c.tp==1 then local r,b,bd=rp(),near(ca.ch)if r and b and bd and bd>6 then r.CFrame=b.CFrame*CFrame.new(0,3.5,0)end end else w.Visible=false end task.wait(0.45)end end)
-RS.Stepped:Connect(function()if not match()then return end local h,r=hm(),rp();if h then local ws,jp=bW*c.wm,bJ*c.jm if math.abs(h.WalkSpeed-ws)>0.1 then h.WalkSpeed=ws end h.UseJumpPower=true;if math.abs(h.JumpPower-jp)>0.1 then h.JumpPower=jp end if c.f==1 then if not h.PlatformStand then h.PlatformStand=true end elseif h.PlatformStand then h.PlatformStand=false end end if c.f==1 and r and h then local cm,dr,fs=workspace.CurrentCamera,h.MoveDirection,bW*c.fm if dr.Magnitude>0 and cm then local vy=dr.Z<0 and cm.CFrame.LookVector.Y*0.6 or 0;r.AssemblyLinearVelocity=Vector3.new(dr.X*fs,vy*fs,dr.Z*fs)else r.AssemblyLinearVelocity=Vector3.zero end end if c.d==1 then local d=near(ca.dl);if d and not d.Anchored then d.AssemblyLinearVelocity=Vector3.new(0,-c.ds,0)end end end)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+
+if playerGui:FindFirstChild("yahho.hub") then
+	playerGui["yahho.hub"]:Destroy()
+end
+
+-- Базовые настройки и фильтры
+local config = {
+	autoDrive = false,
+	driveSpeed = 35,
+	autoMine = false,
+	mineRadius = 120,
+	autoChests = false,
+	autoLoot = false,
+	lootRadius = 80,
+	autoUpgrade = false,
+	minimized = false,
+
+	-- Фильтр типов сундуков (используется только "chest")
+	chestTypes = {
+		chest = true,
+		common = true,
+		rare = true,
+		epic = true,
+		legendary = true,
+		mythic = true,
+	},
+
+	-- Фильтр руд
+	oreTypes = {
+		coal = true,
+		iron = true,
+		copper = true,
+		gold = true,
+		diamond = true,
+		crystal = true,
+		gem = true,
+	},
+
+	-- Фильтр категорий лута
+	lootCategories = {
+		scrap = true,
+		chest = true,
+		ore = true,
+		equipment = true,
+	},
+
+	-- Приоритеты прокачки по гайдам (чем выше число, тем важнее)
+	upgradePriority = {
+		DrillPower = 10,
+		DrillSpeed = 9,
+		Capacity = 8,
+		FuelCooling = 6,
+		LuckGems = 5,
+		Magnet = 4,
+	},
+}
+
+local keywords = {
+	upgrades = {
+		DrillPower = { "power", "damage", "attack" },
+		DrillSpeed = { "speed", "drill", "dig" },
+		Capacity = { "capacity", "backpack", "bag" },
+		FuelCooling = { "fuel", "cool", "armor" },
+		LuckGems = { "luck", "gem", "multi" },
+		Magnet = { "magnet", "radius", "collect" },
+	},
+	loot = {
+		scrap = { "scrap", "junk", "trash", "shard" },
+		chest = { "chest" },
+		ore = { "ore", "crystal", "gem", "coal", "iron", "copper", "gold", "diamond" },
+		equipment = { "heal", "potion", "med", "sword", "pick", "pickaxe", "armor", "weapon", "gear", "tool" },
+	},
+}
+
+local theme = {
+	bg = Color3.fromRGB(16, 17, 21),
+	panel = Color3.fromRGB(23, 25, 31),
+	card = Color3.fromRGB(30, 33, 41),
+	accent = Color3.fromRGB(245, 130, 32),
+	accentSoft = Color3.fromRGB(70, 42, 18),
+	text = Color3.fromRGB(242, 244, 248),
+	muted = Color3.fromRGB(154, 161, 178),
+}
+
+local function getCharacter()
+	return localPlayer.Character
+end
+
+local function getHumanoid()
+	local char = getCharacter()
+	return char and char:FindFirstChildOfClass("Humanoid") or nil
+end
+
+local function getRoot()
+	local char = getCharacter()
+	return char and char:FindFirstChild("HumanoidRootPart") or nil
+end
+
+local function getPart(obj)
+	if not obj then
+		return nil
+	end
+	if obj:IsA("BasePart") then
+		return obj
+	end
+	if obj:IsA("Model") then
+		return obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true)
+	end
+	return nil
+end
+
+local function matchesAny(str, list)
+	for _, word in ipairs(list) do
+		if str:find(word, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Поиск RemoteEvent / RemoteFunction
+local remotes = {
+	drill = nil,
+	upgrade = nil,
+}
+
+for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+	if obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction") then
+		local n = obj.Name:lower()
+		if not remotes.drill and (n:find("drill", 1, true) or n:find("mine", 1, true) or n:find("dig", 1, true)) then
+			remotes.drill = obj
+		elseif not remotes.upgrade and (n:find("upgrade", 1, true) or n:find("buy", 1, true) or n:find("stat", 1, true)) then
+			remotes.upgrade = obj
+		end
+	end
+end
+
+local function safeFire(remote, ...)
+	if not remote then
+		return
+	end
+	local args = { ... }
+	pcall(function()
+		if remote:IsA("RemoteEvent") then
+			remote:FireServer(table.unpack(args))
+		elseif remote:IsA("RemoteFunction") then
+			remote:InvokeServer(table.unpack(args))
+		end
+	end)
+end
+
+-- Кэш объектов
+local cache = {
+	ores = {},
+	chests = {},
+	loot = {},
+	drills = {},
+	upgradeButtons = {},
+	lastScan = 0,
+}
+
+local function matchesChestFilter(nameLower)
+	if not nameLower:find("chest", 1, true) then
+		return false
+	end
+	for rarity, enabled in pairs(config.chestTypes) do
+		if rarity ~= "chest" and enabled and nameLower:find(rarity, 1, true) then
+			return true
+		end
+	end
+	return config.chestTypes.chest
+end
+
+local function matchesOreFilter(nameLower)
+	local hasSpecific = false
+	for oreName, enabled in pairs(config.oreTypes) do
+		if nameLower:find(oreName, 1, true) then
+			hasSpecific = true
+			if enabled then
+				return true
+			end
+		end
+	end
+	if hasSpecific then
+		return false
+	end
+	return nameLower:find("ore", 1, true) ~= nil
+end
+
+local function matchesLootFilter(nameLower)
+	for category, enabled in pairs(config.lootCategories) do
+		if enabled and matchesAny(nameLower, keywords.loot[category]) then
+			return true
+		end
+	end
+	return false
+end
+
+local function scanWorld(force)
+	local now = os.clock()
+	if not force and (now - cache.lastScan) < 2.5 then
+		return
+	end
+	cache.lastScan = now
+
+	local char = getCharacter()
+	local newOres, newChests, newLoot, newDrills = {}, {}, {}, {}
+
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if not (char and obj:IsDescendantOf(char)) then
+			local n = obj.Name:lower()
+			local part = getPart(obj)
+			if part then
+				if n:find("chest", 1, true) then
+					newChests[#newChests + 1] = { part = part, name = n }
+					newLoot[#newLoot + 1] = { part = part, name = n }
+				elseif n:find("drill", 1, true) or n:find("rig", 1, true) or n:find("vehicle", 1, true) then
+					if not part.Anchored then
+						newDrills[#newDrills + 1] = part
+					end
+				else
+					if matchesAny(n, keywords.loot.ore) then
+						newOres[#newOres + 1] = { part = part, name = n }
+					end
+					if matchesAny(n, keywords.loot.scrap)
+						or matchesAny(n, keywords.loot.ore)
+						or matchesAny(n, keywords.loot.equipment)
+						or n:find("drop", 1, true)
+						or n:find("loot", 1, true)
+					then
+						newLoot[#newLoot + 1] = { part = part, name = n }
+					end
+				end
+			end
+		end
+	end
+
+	cache.ores = newOres
+	cache.chests = newChests
+	cache.loot = newLoot
+	cache.drills = newDrills
+
+	local newButtons = {}
+	for _, g in ipairs(playerGui:GetDescendants()) do
+		if g.Name ~= "yahho.hub" and (g:IsA("TextButton") or g:IsA("ImageButton")) then
+			local labelText = g.Name:lower()
+			for _, child in ipairs(g:GetDescendants()) do
+				if child:IsA("TextLabel") and typeof(child.Text) == "string" then
+					labelText = labelText .. " " .. child.Text:lower()
+				end
+			end
+			newButtons[#newButtons + 1] = { button = g, text = labelText }
+		end
+	end
+	cache.upgradeButtons = newButtons
+end
+
+local function getNearestPart(list, maxDist, filterFn)
+	local root = getRoot()
+	if not root then
+		return nil, nil
+	end
+	local bestPart, bestDist = nil, maxDist or math.huge
+	for _, item in ipairs(list) do
+		local part = typeof(item) == "table" and item.part or item
+		local name = typeof(item) == "table" and item.name or ""
+		if part and part.Parent and part.Transparency < 0.95 then
+			if not filterFn or filterFn(name) then
+				local dist = (part.Position - root.Position).Magnitude
+				if dist < bestDist then
+					bestDist = dist
+					bestPart = part
+				end
+			end
+		end
+	end
+	return bestPart, bestDist
+end
+
+local function pullLoot(origin, radius, filterFn)
+	local root = getRoot()
+	if not root then
+		return
+	end
+	for _, item in ipairs(cache.loot) do
+		local part = item.part
+		if part and part.Parent and (not filterFn or filterFn(item.name)) then
+			local dOrigin = (part.Position - origin).Magnitude
+			local dRoot = (part.Position - root.Position).Magnitude
+			if dOrigin <= radius or dRoot <= radius then
+				pcall(function()
+					part.CanCollide = false
+					part.CFrame = root.CFrame
+				end)
+			end
+		end
+	end
+end
+
+local function runAutoMine()
+	local char = getCharacter()
+	local root = getRoot()
+	if not (char and root) then
+		return
+	end
+
+	local target = getNearestPart(cache.ores, config.mineRadius, matchesOreFilter)
+	if not target then
+		return
+	end
+
+	if (root.Position - target.Position).Magnitude > 6 then
+		pcall(function()
+			root.CFrame = CFrame.new(target.Position + Vector3.new(0, 2.5, 2.5), target.Position)
+		end)
+	end
+
+	local tool = char:FindFirstChildOfClass("Tool")
+	if tool then
+		pcall(function()
+			tool:Activate()
+		end)
+	end
+
+	safeFire(remotes.drill, target.Parent, target, target.Position)
+	task.wait(0.12)
+	pullLoot(target.Position, 40, function(n)
+		return matchesAny(n, keywords.loot.ore) and matchesOreFilter(n)
+	end)
+end
+
+local function runAutoUpgrades()
+	local sorted = {}
+	for key, weight in pairs(config.upgradePriority) do
+		if weight > 0 then
+			sorted[#sorted + 1] = { key = key, weight = weight }
+		end
+	end
+	table.sort(sorted, function(a, b)
+		return a.weight > b.weight
+	end)
+
+	local getConn = typeof(getconnections) == "function" and getconnections or nil
+
+	for _, entry in ipairs(sorted) do
+		local words = keywords.upgrades[entry.key] or {}
+		for _, w in ipairs(words) do
+			if getConn then
+				for _, b in ipairs(cache.upgradeButtons) do
+					local btn = b.button
+					if btn and btn.Parent and btn.Visible and btn.Active and b.text:find(w, 1, true) then
+						local ok, conns = pcall(getConn, btn.MouseButton1Click)
+						if ok and typeof(conns) == "table" then
+							for _, cn in ipairs(conns) do
+								pcall(function()
+									cn:Fire()
+								end)
+							end
+						end
+					end
+				end
+			end
+			safeFire(remotes.upgrade, w)
+		end
+	end
+end
+
+-- Построение UI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "yahho.hub"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+local fullSize = UDim2.fromOffset(500, 330)
+local headerHeight = 38
+
+local window = Instance.new("Frame")
+window.Size = fullSize
+window.Position = UDim2.fromScale(0.5, 0.5)
+window.AnchorPoint = Vector2.new(0.5, 0.5)
+window.BackgroundColor3 = theme.bg
+window.ClipsDescendants = true
+window.Parent = screenGui
+
+local winCorner = Instance.new("UICorner")
+winCorner.CornerRadius = UDim.new(0, 9)
+winCorner.Parent = window
+
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, 0, 0, headerHeight)
+topBar.BackgroundColor3 = theme.panel
+topBar.Parent = window
+
+local topCorner = Instance.new("UICorner")
+topCorner.CornerRadius = UDim.new(0, 9)
+topCorner.Parent = topBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -90, 1, 0)
+titleLabel.Position = UDim2.new(0, 12, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "YAHHO.HUB | Drill to Earth's Core"
+titleLabel.TextColor3 = theme.text
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 13
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = topBar
+
+local function makeTopButton(symbol, offsetX)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.fromOffset(26, 24)
+	btn.Position = UDim2.new(1, offsetX, 0.5, -12)
+	btn.BackgroundColor3 = theme.card
+	btn.Text = symbol
+	btn.TextColor3 = theme.text
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.Parent = topBar
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 5)
+	corner.Parent = btn
+	return btn
+end
+
+local btnClose = makeTopButton("×", -32)
+local btnMin = makeTopButton("—", -62)
+
+local body = Instance.new("Frame")
+body.Size = UDim2.new(1, 0, 1, -headerHeight)
+body.Position = UDim2
+
 
